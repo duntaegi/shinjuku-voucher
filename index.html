@@ -24,7 +24,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .maplibregl-ctrl-bottom-left{transition:bottom .3s}
 
 /* 위쪽: 검색 + 칩 */
-#top{position:fixed;left:0;right:0;top:0;z-index:6;padding:calc(10px + var(--sat)) 12px 0;pointer-events:none}
+#top{position:fixed;left:0;right:0;top:calc(10px + var(--sat));z-index:6;padding:0 12px;pointer-events:none}
 #top>*{pointer-events:auto}
 .search{display:flex;align-items:center;gap:8px;height:46px;background:#fff;border-radius:23px;padding:0 6px 0 16px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
 .search>i{font-size:20px;color:var(--sub)}
@@ -46,6 +46,19 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .chip i{font-size:17px}
 .chip.on{background:var(--c,var(--ink));color:#fff}
 .chip.on i{color:#fff!important}
+
+/* 검색 결과 창 (검색창 바로 아래) */
+#res{display:none;position:fixed;left:12px;right:12px;top:130px;z-index:7;background:#fff;border-radius:16px;box-shadow:0 4px 22px rgba(0,0,0,.22);overflow-y:auto;overscroll-behavior:contain}
+body.sm #res{display:block}
+body.sm .seg,body.sm .chips{display:none}
+#res .rh{padding:13px 16px 9px;font-size:13px;color:var(--sub)}
+#res .rh b{color:var(--ink)}
+#res .more{margin:8px 16px 14px;width:calc(100% - 32px)}
+#res .empty{padding:24px 16px;font-size:14px}
+#res .row:last-child{border-radius:0 0 16px 16px}
+#sIcon{cursor:default}
+body.sm #sIcon{padding:12px;margin:-12px -4px -12px -12px;color:var(--ink);cursor:pointer}
+@media(max-width:699px){body.sm #sheet,body.sm #loc{display:none}}
 
 /* 내 위치 */
 #loc{position:fixed;right:12px;bottom:calc(var(--sh) + 12px);z-index:4;width:46px;height:46px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:23px;color:#007aff;box-shadow:0 2px 10px rgba(0,0,0,.25);transition:bottom .3s}
@@ -107,6 +120,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
   .head{padding-top:14px}
   #sheet .pane{overflow-y:auto!important}
   #top{left:424px;max-width:560px}
+  #res{left:424px;right:auto;width:min(560px,calc(100vw - 436px))}
   #loc{bottom:24px}
   .maplibregl-ctrl-bottom-left{left:412px}
 }
@@ -114,10 +128,11 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 </head>
 <body>
 <div id="map"></div>
+<div id="res"></div>
 
 <div id="top">
   <div class="search" id="searchBox">
-    <i class="ti ti-search"></i>
+    <i class="ti ti-search" id="sIcon"></i>
     <input id="q" type="search" placeholder="한글·일본어로 가게 검색" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false">
     <button class="ib" id="clr" aria-label="지우기"><i class="ti ti-x"></i></button>
     <button class="ib" id="infoBtn" aria-label="정보"><i class="ti ti-info-circle"></i></button>
@@ -162,7 +177,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="data.js"></script>
 <script>
-const APP_VER='v12';
+const APP_VER='v13';
 const GROUPS=[
   {n:'식당',c:'#F2692B',i:'ti-tools-kitchen-2'},
   {n:'카페·빵',c:'#9A6B4F',i:'ti-coffee'},
@@ -284,7 +299,7 @@ function drawSel(){
 function filtered(){
   const q=nk(query);
   return S.filter(s=>{
-    if(!(group<0||s.g===group)||!(!tk||(tk===1?s.t===2:s.t===1)))return false;
+    if(!q&&(!(group<0||s.g===group)||!(!tk||(tk===1?s.t===2:s.t===1))))return false;
     if(!q)return true;
     if(!s.key.includes(q))return false;
     s.rk=s.pre.some(p=>p.startsWith(q))?0:1; // 이름이 입력한 글자로 시작하면 먼저
@@ -470,16 +485,54 @@ $('seg').addEventListener('click',e=>{
   shown=60;if(sel!=null){sel=null;drawSel();history.back()}
   refresh(false);if(sheetState==='mini')setState('peek');
 });
-let qt;
+/* ---------- 검색 (결과는 검색창 바로 아래) ---------- */
+let qt,sm=false,rshown=60;
+function placeRes(){
+  if(!sm)return;
+  const vv=window.visualViewport,rt=$('searchBox').getBoundingClientRect().bottom+8;
+  const bottom=vv?vv.offsetTop+vv.height:innerHeight;
+  $('res').style.top=rt+'px';
+  $('res').style.maxHeight=Math.max(120,bottom-rt-12)+'px';
+}
+function renderRes(reset){
+  const box=$('res');
+  if(!query)box.innerHTML='<div class="empty">가게 이름이나 업종을 입력해 보세요.<br>예) 세븐일레븐 · 카페 · 스시</div>';
+  else{
+    const list=filtered().sort((a,b)=>a.rk-b.rk||a.d-b.d);
+    box.innerHTML=list.length?'<div class="rh">검색 결과 <b>'+list.length+'</b>곳</div>'+list.slice(0,rshown).map(rowHtml).join('')+
+      (list.length>rshown?'<button class="more" id="rmore">더 보기 ('+(list.length-rshown)+'곳 남음)</button>':''):'<div class="empty">맞는 가게가 없어요.</div>';
+  }
+  if(reset)box.scrollTop=0;
+  placeRes();
+}
+function mapShops(){if(mapReady)map.getSource('shops').setData(fc())}
+function enterSearch(){
+  if(sm)return;sm=true;document.body.classList.add('sm');
+  $('sIcon').className='ti ti-arrow-left';
+  if(sel!=null){sel=null;drawSel();history.back()}
+  rshown=60;renderRes(true);
+}
+function exitSearch(clear){
+  if(!sm)return;sm=false;document.body.classList.remove('sm');
+  $('sIcon').className='ti ti-search';$('q').blur();
+  if(clear){$('q').value='';query='';$('searchBox').classList.remove('has-q')}
+  shown=60;refresh(false);setState(sheetState,true);
+}
+$('q').addEventListener('focus',enterSearch);
 $('q').addEventListener('input',()=>{
   query=$('q').value.trim();$('searchBox').classList.toggle('has-q',!!query);
-  clearTimeout(qt);qt=setTimeout(()=>{
-    shown=60;if(sel!=null){sel=null;drawSel();history.back()}
-    refresh(!!query);if(query&&sheetState==='full')setState('peek');
-  },250);
+  clearTimeout(qt);qt=setTimeout(()=>{enterSearch();rshown=60;renderRes(true);mapShops()},80);
 });
-$('q').addEventListener('keydown',e=>{if(e.key==='Enter')$('q').blur()});
-$('clr').onclick=()=>{$('q').value='';query='';$('searchBox').classList.remove('has-q');shown=60;refresh(false)};
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')$('q').blur();if(e.key==='Escape')exitSearch(true)});
+$('clr').onclick=()=>{$('q').value='';query='';$('searchBox').classList.remove('has-q');rshown=60;renderRes(true);mapShops();$('q').focus()};
+$('sIcon').onclick=()=>{if(sm)exitSearch(true)};
+$('res').addEventListener('click',e=>{
+  if(e.target.closest('#rmore')){rshown+=60;renderRes(false);return}
+  const r=e.target.closest('.row');if(!r)return;
+  const i=+r.dataset.i;exitSearch(false);openDetail(i);
+});
+if(window.visualViewport){visualViewport.addEventListener('resize',placeRes);visualViewport.addEventListener('scroll',placeRes)}
+addEventListener('resize',placeRes);
 
 /* ---------- 정보 ---------- */
 $('infoBtn').onclick=()=>$('info').classList.add('on');
