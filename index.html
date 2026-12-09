@@ -53,7 +53,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 @keyframes sp{to{transform:rotate(360deg)}}
 
 /* 아래 시트 */
-#sheet{position:fixed;left:0;right:0;bottom:0;height:84vh;height:84dvh;z-index:5;background:var(--bg);border-radius:18px 18px 0 0;box-shadow:0 -2px 16px rgba(0,0,0,.2);display:flex;flex-direction:column;transform:translateY(var(--ty,60%));transition:transform .3s cubic-bezier(.32,.72,0,1);will-change:transform}
+#sheet{position:fixed;left:0;right:0;bottom:0;height:70vh;z-index:5;background:var(--bg);border-radius:18px 18px 0 0;box-shadow:0 -2px 16px rgba(0,0,0,.2);display:flex;flex-direction:column;transform:translateY(var(--ty,60%));transition:transform .3s cubic-bezier(.32,.72,0,1);will-change:transform}
 #sheet.drag{transition:none}
 #sheet.mini .pane{visibility:hidden}
 .grab{flex:none;touch-action:none;cursor:grab}
@@ -162,7 +162,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="data.js"></script>
 <script>
-const APP_VER='v10';
+const APP_VER='v11';
 const GROUPS=[
   {n:'식당',c:'#F2692B',i:'ti-tools-kitchen-2'},
   {n:'카페·빵',c:'#9A6B4F',i:'ti-coffee'},
@@ -316,11 +316,12 @@ function renderList(list){
     '기준: 내 위치'+(me&&Date.now()-me.t>600000?' ('+ago(me.t)+' 위치 · <i class="ti ti-current-location"></i> 로 새로고침)':'');
   setHead('<div class="ttl"><b>'+(query?'검색 결과':group>=0?GROUPS[group].n+' 가까운 순':tk===1?'응원권 쓸 수 있는 곳':tk===2?'공통권만 쓸 수 있는 곳':base.label==='내 위치'?'내 주변 가맹점':'신주쿠역 주변 가맹점')+'</b><span class="cnt">'+
     (filt?list.length+'곳':'500m 안 '+near+'곳')+'</span></div><div class="basis">'+basis+'</div>');
-  if(!list.length){$('list').innerHTML='<div class="empty">조건에 맞는 가게가 없어요.<br>검색어나 분류를 바꿔 보세요.</div>';return}
+  if(!list.length){$('list').innerHTML='<div class="empty">조건에 맞는 가게가 없어요.<br>검색어나 분류를 바꿔 보세요.</div>';if(sheetState!=='full')setState(sheetState,true);return}
   const part=list.slice(0,shown);
   $('list').innerHTML=part.map(rowHtml).join('')+(list.length>shown?'<button class="more" id="more">더 보기 ('+(list.length-shown)+'곳 남음)</button>':'');
   if($('more'))$('more').onclick=()=>{shown+=60;refresh(false)};
   $('pane').scrollTop=0;
+  if(sheetState!=='full')setState(sheetState,true);
 }
 function ago(t){const m=Math.round((Date.now()-t)/60000);return m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'}
 function koHit(s){ // 한글로 검색했을 때, 어떤 한글 이름과 맞았는지 보여준다
@@ -368,14 +369,15 @@ window.addEventListener('popstate',()=>{if(sel!=null)closeDetail()});
 
 /* ---------- 시트 드래그 ---------- */
 const sheet=$('sheet');
-const minH=()=>$('grab').offsetHeight+6+sabPx();
+function fitSheet(){if(desktop()){sheet.style.height='';return}sheet.style.height=Math.max(260,innerHeight-$('top').getBoundingClientRect().bottom-4)+'px'}
+const minH=()=>$('grab').offsetHeight+Math.round(sabPx()/2);
 const sabPx=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab'))||0;
-const peekH=()=>sel!=null?Math.min(sheet.offsetHeight,$('grab').offsetHeight+$('detail').offsetHeight+18+sabPx()):Math.min(sheet.offsetHeight-60,Math.max(260,innerHeight*.36));
+const peekH=()=>sel!=null?Math.min(sheet.offsetHeight,$('grab').offsetHeight+$('detail').offsetHeight+18+sabPx()):Math.min(sheet.offsetHeight-60,$('grab').offsetHeight+2*(((document.querySelector('#list .row')||{}).offsetHeight)||64)+sabPx());
 function stateH(st){return desktop()?0:st==='full'?sheet.offsetHeight:st==='peek'?peekH():minH()}
 function visH(){return desktop()?0:(sheet.offsetHeight-curTy)}
 let curTy=0;
 function setState(st,fast){
-  sheetState=st;
+  sheetState=st;fitSheet();
   if(desktop()){sheet.classList.toggle('full',true);document.documentElement.style.setProperty('--sh','0px');return}
   const H=sheet.offsetHeight;
   curTy=H-stateH(st);
@@ -422,6 +424,7 @@ function setState(st,fast){
   },{passive:true});
 })();
 addEventListener('resize',()=>setState(sheetState));
+addEventListener('load',()=>setState(sheetState));
 
 /* ---------- 위치 ---------- */
 function toast(t,ms=2600){const e=$('toast');e.innerHTML=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms)}
