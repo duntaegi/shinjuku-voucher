@@ -87,7 +87,6 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .p.sp{background:#fff1d6;color:#8a5200}
 .p.no{background:#f0f0f3;color:#9a9aa0;text-decoration:line-through}
 .p.go{background:#007aff;color:#fff}
-.note{margin:10px 0 0;padding:8px 11px;border-radius:10px;background:#f2f2f6;color:#555;font-size:12.5px;line-height:1.5}
 
 /* 정보 */
 #info{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center}
@@ -162,7 +161,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="data.js"></script>
 <script>
-const APP_VER='v3';
+const APP_VER='v4';
 const GROUPS=[
   {n:'식당',c:'#F2692B',i:'ti-tools-kitchen-2'},
   {n:'카페·빵',c:'#9A6B4F',i:'ti-coffee'},
@@ -316,8 +315,7 @@ function openDetail(i,fromPop){
     '<div class="prow"><span class="ind">'+esc(s.ind)+'</span>'+
     '<span class="p ok"><i class="ti ti-ticket"></i>공통권</span>'+
     (s.t===2?'<span class="p sp"><i class="ti ti-heart"></i>응원권</span>':'<span class="p no"><i class="ti ti-heart-off"></i>응원권</span>')+
-    '<a class="p go" href="'+nav+'" target="_blank" rel="noopener"><i class="ti ti-route"></i>길 안내</a></div>'+
-    (s.ind==='백화점·상업시설'?'<div class="note">입점 매장마다 상품권 사용 여부가 달라요. 쓰기 전에 시설에 확인하세요.</div>':'');
+    '<a class="p go" href="'+nav+'" target="_blank" rel="noopener"><i class="ti ti-route"></i>길 안내</a></div>';
   $('list').style.display='none';$('detail').style.display='block';$('pane').scrollTop=0;
   setState('peek',true);
   const ease={center:[s.lon,s.lat],zoom:Math.max(map.getZoom(),17),duration:550};
