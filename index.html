@@ -64,7 +64,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .head .cnt{font-size:13px;color:var(--sub)}
 .head .basis{font-size:12.5px;color:var(--sub);margin-top:2px}
 .pane{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(16px + var(--sab));-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 6px);mask-image:linear-gradient(180deg,transparent 0,#000 6px)}
-#sheet:not(.full) .pane{overflow-y:hidden}
+#sheet:not(.full) .pane{overflow-y:hidden;padding-bottom:0;box-sizing:border-box}
 .row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:11px 16px;border-top:1px solid var(--line)}
 .row:active{background:#f4f4f7}
 .dot{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:19px}
@@ -162,7 +162,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="data.js"></script>
 <script>
-const APP_VER='v11';
+const APP_VER='v12';
 const GROUPS=[
   {n:'식당',c:'#F2692B',i:'ti-tools-kitchen-2'},
   {n:'카페·빵',c:'#9A6B4F',i:'ti-coffee'},
@@ -385,6 +385,7 @@ function setState(st,fast){
   sheet.classList.toggle('full',st==='full');
   sheet.classList.toggle('mini',st==='mini');
   document.documentElement.style.setProperty('--sh',stateH(st)+'px');
+  $('pane').style.maxHeight=st==='full'?'':Math.max(0,stateH(st)-$('grab').offsetHeight-sabPx())+'px';
   $('loc').style.display=st==='full'?'none':'';
 }
 (function(){
