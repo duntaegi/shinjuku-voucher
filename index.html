@@ -118,7 +118,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 <div id="top">
   <div class="search" id="searchBox">
     <i class="ti ti-search"></i>
-    <input id="q" type="search" placeholder="가게 이름·주소·업종 검색" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <input id="q" type="search" placeholder="한글·일본어로 가게 검색" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false">
     <button class="ib" id="clr" aria-label="지우기"><i class="ti ti-x"></i></button>
     <button class="ib" id="infoBtn" aria-label="정보"><i class="ti ti-info-circle"></i></button>
   </div>
@@ -162,7 +162,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="data.js"></script>
 <script>
-const APP_VER='v7';
+const APP_VER='v8';
 const GROUPS=[
   {n:'식당',c:'#F2692B',i:'ti-tools-kitchen-2'},
   {n:'카페·빵',c:'#9A6B4F',i:'ti-coffee'},
@@ -176,8 +176,31 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fold=s=>s.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)).replace(/[\s・\-ー]/g,'');
 
+// 한글은 자모 단위로 풀어서 비교한다: '세'만 쳐도 '세븐…'이 나오고, 입력 중인 '세ㅂ'도 맞는다.
+// 거센소리·된소리와 ㅐ/ㅔ, ㅡ/ㅜ 같은 일본어 표기 흔들림은 같은 글자로 본다.
+const JCHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',JJUNG='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+const JJONG=['','ㄱ','ㄲ','ㄱㅅ','ㄴ','ㄴㅈ','ㄴㅎ','ㄷ','ㄹ','ㄹㄱ','ㄹㅁ','ㄹㅂ','ㄹㅅ','ㄹㅌ','ㄹㅍ','ㄹㅎ','ㅁ','ㅂ','ㅂㅅ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+const JF={'ㄲ':'ㄱ','ㅋ':'ㄱ','ㄸ':'ㄷ','ㅌ':'ㄷ','ㅃ':'ㅂ','ㅍ':'ㅂ','ㅆ':'ㅅ','ㅉ':'ㅈ','ㅊ':'ㅈ',
+  'ㅐ':'ㅔ','ㅒ':'ㅔ','ㅖ':'ㅔ','ㅑ':'ㅏ','ㅕ':'ㅓ','ㅛ':'ㅗ','ㅠ':'ㅜ','ㅡ':'ㅜ','ㅘ':'ㅗㅏ','ㅙ':'ㅗㅔ','ㅚ':'ㅗㅔ','ㅝ':'ㅜㅓ','ㅞ':'ㅜㅔ','ㅟ':'ㅜㅣ','ㅢ':'ㅜㅣ'};
+const jf=c=>JF[c]||c;
+function nk(str){
+  let out='';
+  for(const ch of fold(str)){
+    const c=ch.charCodeAt(0);
+    if(c>=0x1100&&c<=0x11FF){ // NFKC 가 호환 자모(ㅂ)를 풀어 쓴 자모로 바꾼 경우
+      if(c<=0x1112)out+=jf(JCHO[c-0x1100]);
+      else if(c>=0x1161&&c<=0x1175)out+=[...jf(JJUNG[c-0x1161])].join('');
+      else if(c>=0x11A8&&c<=0x11C2)out+=[...JJONG[c-0x11A7]].map(jf).join('');
+      else out+=ch;
+    }else if(c>=0xAC00&&c<=0xD7A3){
+      const i=c-0xAC00;
+      out+=jf(JCHO[Math.floor(i/588)])+[...jf(JJUNG[Math.floor(i%588/28)])].join('')+[...JJONG[i%28]].map(jf).join('');
+    }else out+=jf(ch);
+  }
+  return out;
+}
 const S=SHOPS.map((r,i)=>({i,name:r[0],g:r[1],ind:r[2],t:r[3],tel:r[4],url:r[5],lat:r[6],lon:r[7],addr:r[8],blk:r[9],
-  key:fold(r[0]+' '+r[2]+' '+r[8]+' '+GROUPS[r[1]].n),d:0}));
+  key:nk(r[0]+' '+r[2]+' '+r[8]+' '+GROUPS[r[1]].n+' '+(r[10]||'')),kp:(r[10]||'').split(' ').filter(Boolean),pre:[r[0],...(r[10]||'').split(' ')].filter(Boolean).map(nk),rk:1,d:0}));
 
 function dist(lat1,lon1,lat2,lon2){
   const R=6371000,r=Math.PI/180,dl=(lat2-lat1)*r,dn=(lon2-lon1)*r;
@@ -259,12 +282,18 @@ function drawSel(){
 
 /* ---------- 필터·정렬 ---------- */
 function filtered(){
-  const q=fold(query);
-  return S.filter(s=>(group<0||s.g===group)&&(!tk||(tk===1?s.t===2:s.t===1))&&(!q||s.key.includes(q)));
+  const q=nk(query);
+  return S.filter(s=>{
+    if(!(group<0||s.g===group)||!(!tk||(tk===1?s.t===2:s.t===1)))return false;
+    if(!q)return true;
+    if(!s.key.includes(q))return false;
+    s.rk=s.pre.some(p=>p.startsWith(q))?0:1; // 이름이 입력한 글자로 시작하면 먼저
+    return true;
+  });
 }
 function refresh(fit){
   S.forEach(s=>s.d=dist(base.lat,base.lon,s.lat,s.lon));
-  const list=filtered().sort((a,b)=>a.d-b.d);
+  const list=filtered().sort((a,b)=>(query?a.rk-b.rk:0)||a.d-b.d);
   if(mapReady)map.getSource('shops').setData(fc());
   renderList(list);
   if(fit&&list.length&&mapReady){
@@ -294,10 +323,17 @@ function renderList(list){
   $('pane').scrollTop=0;
 }
 function ago(t){const m=Math.round((Date.now()-t)/60000);return m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'}
+function koHit(s){ // 한글로 검색했을 때, 어떤 한글 이름과 맞았는지 보여준다
+  if(!/[ㄱ-ㆎ가-힣]/.test(query))return '';
+  const q=nk(query);
+  const p=s.kp.filter(x=>/[가-힣]/.test(x)&&nk(x).includes(q));
+  return p.find(x=>nk(x).startsWith(q))||p[0]||'';
+}
 function rowHtml(s){
   const g=GROUPS[s.g];
+  const hit=koHit(s);
   return '<button class="row" data-i="'+s.i+'"><span class="dot" style="background:'+g.c+'"><i class="ti '+g.i+'"></i></span>'+
-    '<span class="m"><div class="n">'+esc(s.name)+(s.t===1?'<span class="only1">공통권만</span>':'')+'</div><div class="s">'+esc(s.ind)+' · '+esc(s.addr.replace('新宿区',''))+'</div></span>'+
+    '<span class="m"><div class="n">'+esc(s.name)+(s.t===1?'<span class="only1">공통권만</span>':'')+'</div><div class="s">'+(hit?esc(hit)+' · ':'')+esc(s.ind)+' · '+esc(s.addr.replace('新宿区',''))+'</div></span>'+
     '<span class="d">'+fmtD(s.d)+'<small>도보 '+walk(s.d)+'분</small></span></button>';
 }
 $('list').addEventListener('click',e=>{const r=e.target.closest('.row');if(r)openDetail(+r.dataset.i)});

@@ -54,6 +54,11 @@ for it in root.findall('item'):
                  round(lat, 6), round(lon, 6), addr, g('block')])
 if unknown: print('번역 없는 업종:', unknown)
 rows.sort(key=lambda r: (r[7], r[6]))
+sys.path.insert(0, HERE)
+import ko_names
+kos = ko_names.ko_key([r[0] for r in rows])
+for r, k in zip(rows, kos):
+    r.append(k)  # 10: 한국어 검색용 글자
 today = datetime.date.today().isoformat()
 with open(OUT, 'w', encoding='utf-8') as f:
     f.write('// 자동 생성: tools/build_data.py  (출처: shinjuku-happy.jp 取扱店検索)\n')

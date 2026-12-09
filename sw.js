@@ -1,5 +1,5 @@
 // 신주쿠 상품권 가맹점 서비스 워커 — 앱 파일만 저장(오프라인 열기), 항상 새 파일부터 확인
-const VERSION='sv-v7';
+const VERSION='sv-v8';
 const FILES=['./','index.html','data.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
