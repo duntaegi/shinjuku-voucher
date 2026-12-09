@@ -78,22 +78,16 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 
 /* 상세 */
 #detail{display:none;padding:0 16px}
-#detail .dh{display:flex;gap:12px;align-items:center;padding-top:2px}
-#detail .dh .dot{width:44px;height:44px;font-size:23px}
-#detail h2{margin:0;font-size:20px;line-height:1.3;word-break:break-all}
-#detail .sub{font-size:13.5px;color:var(--sub);margin-top:2px}
-.tk{margin:14px 0 4px;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.5;display:flex;gap:8px;align-items:flex-start}
-.tk i{font-size:19px;margin-top:1px}
-.tk.ok{background:#e8f7ee;color:#146c3b}
-.tk.one{background:#fff4dc;color:#8a5200}
-.addr{display:flex;gap:8px;align-items:flex-start;margin:12px 0 4px;font-size:14.5px;line-height:1.5}
-.addr i{color:var(--sub);font-size:19px;margin-top:1px}
-.btns{display:flex;gap:8px;margin:14px 0 4px}
-.b{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:46px;border-radius:12px;background:#f2f2f6;font-weight:700;font-size:15px;text-decoration:none;color:var(--ink)}
-.b.pri{background:#007aff;color:#fff;flex:1.5}
-.b i{font-size:19px}
-.note{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:#f2f2f6;color:#555;font-size:13px;line-height:1.55}
-.blk{font-size:12.5px;color:var(--sub);margin-top:14px}
+#detail .nm{margin:0;font-size:19px;font-weight:700;line-height:1.35;word-break:break-all}
+.prow{display:flex;align-items:center;gap:5px;margin-top:8px}
+.prow .ind{flex:1 1 auto;min-width:0;font-size:13px;letter-spacing:-.2px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p{flex:none;display:inline-flex;align-items:center;gap:3px;height:27px;padding:0 9px 0 6px;border-radius:14px;font-size:12px;font-weight:700;white-space:nowrap;text-decoration:none}
+.p i{font-size:15px}
+.p.ok{background:#e8f7ee;color:#146c3b}
+.p.sp{background:#fff1d6;color:#8a5200}
+.p.no{background:#f0f0f3;color:#9a9aa0;text-decoration:line-through}
+.p.go{background:#007aff;color:#fff}
+.note{margin:10px 0 0;padding:8px 11px;border-radius:10px;background:#f2f2f6;color:#555;font-size:12.5px;line-height:1.5}
 
 /* 정보 */
 #info{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center}
@@ -168,7 +162,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="data.js"></script>
 <script>
-const APP_VER='v2';
+const APP_VER='v3';
 const GROUPS=[
   {n:'식당',c:'#F2692B',i:'ti-tools-kitchen-2'},
   {n:'카페·빵',c:'#9A6B4F',i:'ti-coffee'},
@@ -285,6 +279,7 @@ function refresh(fit){
 function setHead(html){$('head').innerHTML=html}
 function renderList(list){
   $('detail').style.display='none';$('list').style.display='';
+  if(sheetState!=='full')setState(sheetState,true);
   const near=list.filter(s=>s.d<=500).length;
   const filt=group>=0||query||tk;
   const basis=base.label==='신주쿠역'&&!me?'신주쿠역 기준 · 지도 오른쪽 아래 <i class="ti ti-current-location"></i> 로 내 위치 기준으로 바꿔요':
@@ -316,17 +311,13 @@ function openDetail(i,fromPop){
   setHead('<div class="ttl"><button class="back" id="back" style="display:flex;align-items:center;gap:2px;color:#007aff;font-size:15px;font-weight:600"><i class="ti ti-chevron-left" style="font-size:20px"></i>목록</button><span class="cnt">'+esc(base.label)+'에서 '+fmtD(d)+' · 도보 '+walk(d)+'분</span></div>');
   $('back').onclick=()=>history.back();
   const nav='https://www.google.com/maps/dir/?api=1&destination='+s.lat+','+s.lon+'&travelmode=walking';
-  const tel=s.tel?'<a class="b" href="tel:'+esc(s.tel.replace(/[^0-9+]/g,''))+'"><i class="ti ti-phone"></i>전화</a>':'';
-  const web=s.url?'<a class="b" href="'+esc(s.url)+'" target="_blank" rel="noopener"><i class="ti ti-world"></i>웹사이트</a>':'';
-  const tk=s.t===2?'<div class="tk ok"><i class="ti ti-circle-check"></i><div><b>공통권·응원권 모두 사용 가능</b></div></div>'
-    :'<div class="tk one"><i class="ti ti-alert-triangle"></i><div><b>공통권만 사용 가능</b><br>응원권은 이 가게에서 쓸 수 없어요.</div></div>';
   $('detail').innerHTML=
-    '<div class="dh"><span class="dot" style="background:'+g.c+'"><i class="ti '+g.i+'"></i></span><div><h2>'+esc(s.name)+'</h2><div class="sub">'+esc(s.ind)+'</div></div></div>'+
-    tk+
-    '<div class="addr"><i class="ti ti-map-pin"></i><div>'+esc(s.addr)+'</div></div>'+
-    '<div class="btns"><a class="b pri" href="'+nav+'" target="_blank" rel="noopener"><i class="ti ti-route"></i>길 안내</a>'+tel+web+'</div>'+
-    (s.ind==='백화점·상업시설'?'<div class="note">백화점·상업시설 안에 있는 매장은 가게마다 상품권을 쓸 수 있는지가 달라요. 쓰기 전에 그 시설에 직접 확인하세요.</div>':'')+
-    '<div class="blk">상점회: '+esc(s.blk.replace(' / ',' · '))+'</div>';
+    '<p class="nm">'+esc(s.name)+'</p>'+
+    '<div class="prow"><span class="ind">'+esc(s.ind)+'</span>'+
+    '<span class="p ok"><i class="ti ti-ticket"></i>공통권</span>'+
+    (s.t===2?'<span class="p sp"><i class="ti ti-heart"></i>응원권</span>':'<span class="p no"><i class="ti ti-heart-off"></i>응원권</span>')+
+    '<a class="p go" href="'+nav+'" target="_blank" rel="noopener"><i class="ti ti-route"></i>길 안내</a></div>'+
+    (s.ind==='백화점·상업시설'?'<div class="note">입점 매장마다 상품권 사용 여부가 달라요. 쓰기 전에 시설에 확인하세요.</div>':'');
   $('list').style.display='none';$('detail').style.display='block';$('pane').scrollTop=0;
   setState('peek',true);
   const ease={center:[s.lon,s.lat],zoom:Math.max(map.getZoom(),17),duration:550};
@@ -343,7 +334,8 @@ window.addEventListener('popstate',()=>{if(sel!=null)closeDetail()});
 /* ---------- 시트 드래그 ---------- */
 const sheet=$('sheet');
 const MINH=88;
-const peekH=()=>sel!=null?Math.min(sheet.offsetHeight,Math.max(300,innerHeight*.4)):Math.min(sheet.offsetHeight-60,Math.max(260,innerHeight*.36));
+const sabPx=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab'))||0;
+const peekH=()=>sel!=null?Math.min(sheet.offsetHeight,$('grab').offsetHeight+$('detail').offsetHeight+18+sabPx()):Math.min(sheet.offsetHeight-60,Math.max(260,innerHeight*.36));
 function stateH(st){return desktop()?0:st==='full'?sheet.offsetHeight:st==='peek'?peekH():MINH}
 function visH(){return desktop()?0:(sheet.offsetHeight-curTy)}
 let curTy=0;
@@ -360,7 +352,7 @@ function setState(st,fast){
 (function(){
   const g=$('grab');let y0=0,t0=0,ty0=0,moved=false,on=false,id=null;
   g.addEventListener('pointerdown',e=>{
-    if(desktop()||e.target.closest('button,a'))return;
+    if(desktop()||sel!=null||e.target.closest('button,a'))return;
     on=true;moved=false;y0=e.clientY;t0=performance.now();ty0=curTy;id=e.pointerId;
     g.setPointerCapture(id);sheet.classList.add('drag');
   });
@@ -383,7 +375,7 @@ function setState(st,fast){
   const p=$('pane');let y0=0,ty0=0,act=false,mv=false;
   p.addEventListener('touchstart',e=>{y0=e.touches[0].clientY;act=sheetState!=='full'||p.scrollTop<=0;ty0=curTy;mv=false},{passive:true});
   p.addEventListener('touchmove',e=>{
-    if(desktop())return;
+    if(desktop()||sel!=null)return;
     const dy=e.touches[0].clientY-y0;
     if(sheetState!=='full'){ // 접힌 상태에서 위로 끌면 펼침
       if(dy<-14){setState('full');act=false}
