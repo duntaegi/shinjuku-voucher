@@ -3,7 +3,7 @@
 공식 사이트 지도가 쓰는 XML을 내려받아 ../data.js 로 만든다.
 실행: python tools/build_data.py  
 """
-import sys, json, datetime, urllib.request, xml.etree.ElementTree as ET, os
+import sys, json, datetime, html, re, urllib.request, xml.etree.ElementTree as ET, os
 
 URL = 'https://shinjuku-happy.jp/shop_map_xml/?mapall'
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -34,11 +34,18 @@ IND = {
 # 공식 좌표가 명백히 틀린 곳(신주쿠구 밖) 수동 보정
 FIX = {'マルス百貨店': (35.70130, 139.69960)}
 
+def clean(t):
+    """전각 영문·숫자·기호를 반각으로, 전각 공백은 보통 공백으로 (글자 사이가 벌어져 보이는 것 방지)"""
+    t = html.unescape(t)
+    t = ''.join(chr(ord(c) - 0xFEE0) if '！' <= c <= '～' else c for c in t)
+    t = t.replace('　', ' ')
+    return re.sub(r' {2,}', ' ', t).strip()
+
 raw = urllib.request.urlopen(urllib.request.Request(URL, headers={'User-Agent': 'Mozilla/5.0'}), timeout=60).read()
 root = ET.fromstring(raw)
 rows, unknown = [], set()
 for it in root.findall('item'):
-    g = lambda k: (it.findtext(k) or '').strip()
+    g = lambda k: clean(it.findtext(k) or '')
     name, ind = g('name'), g('industry')
     try:
         lat, lon = [float(x) for x in g('latlong').split(',')]

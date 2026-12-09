@@ -162,7 +162,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="data.js"></script>
 <script>
-const APP_VER='v9';
+const APP_VER='v10';
 const GROUPS=[
   {n:'식당',c:'#F2692B',i:'ti-tools-kitchen-2'},
   {n:'카페·빵',c:'#9A6B4F',i:'ti-coffee'},
@@ -465,7 +465,6 @@ $('seg').addEventListener('click',e=>{
   document.querySelectorAll('#seg button').forEach(x=>x.classList.toggle('on',x===b));
   shown=60;if(sel!=null){sel=null;drawSel();history.back()}
   refresh(false);if(sheetState==='mini')setState('peek');
-  if(tk)toast(tk===1?'응원권도 쓸 수 있는<br>가게만 보여요 ('+S.filter(s=>s.t===2).length+'곳)':'응원권은 안 되고 공통권만 되는<br>가게만 보여요 ('+S.filter(s=>s.t===1).length+'곳)',3200);
 });
 let qt;
 $('q').addEventListener('input',()=>{
