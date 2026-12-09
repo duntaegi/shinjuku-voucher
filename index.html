@@ -17,7 +17,7 @@
 <style>
 :root{--brand:#E5484D;--ink:#1c1c1e;--sub:#6e6e73;--line:#e5e5ea;--bg:#fff;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sh:240px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#eef0f3;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Segoe UI",sans-serif}
+html,body{word-break:keep-all;margin:0;height:100%;overflow:hidden;background:#eef0f3;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Segoe UI",sans-serif}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
 #map{position:fixed;inset:0}
 .maplibregl-ctrl-attrib{font-size:10px}
@@ -98,7 +98,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 #info p{margin:0;font-size:14px;line-height:1.65;color:#3a3a3c}
 #info .x{float:right;width:34px;height:34px;border-radius:50%;background:#f2f2f6;display:grid;place-items:center;font-size:20px}
 #info .ver{margin-top:18px;font-size:12.5px;color:var(--sub)}
-#toast{position:fixed;left:50%;top:calc(170px + var(--sat));transform:translateX(-50%);z-index:30;background:rgba(28,28,30,.92);color:#fff;font-size:14px;padding:10px 16px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:86vw;text-align:center}
+#toast{width:max-content;word-break:keep-all;text-wrap:balance;line-height:1.5;position:fixed;left:50%;top:calc(170px + var(--sat));transform:translateX(-50%);z-index:30;background:rgba(28,28,30,.92);color:#fff;font-size:14px;padding:10px 16px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:86vw;text-align:center}
 #toast.on{opacity:1}
 
 @media(min-width:700px){
@@ -146,15 +146,15 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 <div id="info"><div class="card">
   <button class="x" id="infoX" aria-label="닫기"><i class="ti ti-x"></i></button>
   <h3>신주쿠 상품권 가맹점</h3>
-  <p>신주쿠구 「商店街ハッピー商品券」을 쓸 수 있는 가게를 지도에서 찾아 주는 개인용 앱이에요.</p>
+  <p>신주쿠구 「商店街ハッピー商品券」을<br>쓸 수 있는 가게를 지도에서 찾아 주는<br>개인용 앱이에요.</p>
   <h4>사용 기간</h4>
   <p>2026년 10월 1일 ~ <b>2027년 1월 8일</b></p>
   <h4>공통권과 응원권</h4>
-  <p><b>공통권(共通券)</b>은 모든 가맹점에서, <b>응원권(応援券)</b>은 중소·개인 가게에서만 쓸 수 있어요. 가게 정보에 어느 쪽을 쓸 수 있는지 표시해 둬요.</p>
+  <p><b>공통권(共通券)</b>은 모든 가맹점에서,<br><b>응원권(応援券)</b>은 중소·개인 가게에서만<br>쓸 수 있어요. 가게 정보에 어느 쪽이<br>되는지 표시해 둬요.</p>
   <h4>위치 정보</h4>
-  <p>처음 열 때 한 번만 위치를 물어보고, 그 위치를 이 기기에만 저장해서 다음부터는 다시 묻지 않아요. 지금 위치로 바꾸려면 지도 오른쪽 아래 <i class="ti ti-current-location"></i> 버튼을 누르세요. 위치는 서버로 보내지 않아요.</p>
+  <p>처음 열 때 한 번만 위치를 물어보고,<br>그 위치를 이 기기에만 저장해요.<br>다음부터는 다시 묻지 않아요.<br>지금 위치로 바꾸려면 지도 오른쪽 아래<br><i class="ti ti-current-location"></i> 버튼을 누르세요.<br>위치는 서버로 보내지 않아요.</p>
   <h4>데이터</h4>
-  <p>출처: <a href="https://shinjuku-happy.jp/shop/" target="_blank" rel="noopener">shinjuku-happy.jp 取扱店検索</a> (새 가게는 수시로 추가돼요). 이 앱은 공식 앱이 아니에요.<br>가게 정보 기준일: <span id="dataDate"></span> · 총 <span id="dataCnt"></span>곳</p>
+  <p>출처: <a href="https://shinjuku-happy.jp/shop/" target="_blank" rel="noopener">shinjuku-happy.jp 取扱店検索</a><br>새 가게는 수시로 추가돼요.<br>이 앱은 공식 앱이 아니에요.<br>가게 정보 기준일: <span id="dataDate"></span> · 총 <span id="dataCnt"></span>곳</p>
   <div class="ver">앱 버전 <span id="appVer"></span></div>
 </div></div>
 <div id="toast"></div>
@@ -162,7 +162,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="data.js"></script>
 <script>
-const APP_VER='v8';
+const APP_VER='v9';
 const GROUPS=[
   {n:'식당',c:'#F2692B',i:'ti-tools-kitchen-2'},
   {n:'카페·빵',c:'#9A6B4F',i:'ti-coffee'},
@@ -424,7 +424,7 @@ function setState(st,fast){
 addEventListener('resize',()=>setState(sheetState));
 
 /* ---------- 위치 ---------- */
-function toast(t,ms=2600){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms)}
+function toast(t,ms=2600){const e=$('toast');e.innerHTML=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms)}
 function useBase(){
   const nearest=me?Math.min(...S.map(s=>dist(me.lat,me.lon,s.lat,s.lon))):Infinity;
   if(me&&nearest<4000)base={lat:me.lat,lon:me.lon,label:'내 위치'};
@@ -438,13 +438,13 @@ function locate(){
     me={lat:p.coords.latitude,lon:p.coords.longitude,t:Date.now()};
     localStorage.setItem('sv.pos',JSON.stringify(me));
     useBase();
-    if(base.label!=='내 위치')toast('지금 위치는 신주쿠구에서 멀어요. 신주쿠역 기준으로 보여드릴게요',4200);
+    if(base.label!=='내 위치')toast('지금 위치는 신주쿠구에서 멀어요.<br>신주쿠역 기준으로 보여드릴게요',4200);
     if(sel!=null){sel=null;drawSel();history.back()}
     drawMe();shown=60;refresh(false);
     map.easeTo({center:[base.lon,base.lat],zoom:16,padding:pad(),duration:600});
   },err=>{
     locating=false;$('loc').classList.remove('busy');
-    toast(err.code===1?'위치 권한이 꺼져 있어요. 브라우저 설정에서 허용해 주세요':'위치를 가져오지 못했어요. 잠시 뒤 다시 눌러 보세요',3800);
+    toast(err.code===1?'위치 권한이 꺼져 있어요.<br>브라우저 설정에서 허용해 주세요':'위치를 가져오지 못했어요.<br>잠시 뒤 다시 눌러 보세요',3800);
   },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
 }
 $('loc').onclick=()=>{if(sel!=null){history.back()}locate()};
@@ -465,7 +465,7 @@ $('seg').addEventListener('click',e=>{
   document.querySelectorAll('#seg button').forEach(x=>x.classList.toggle('on',x===b));
   shown=60;if(sel!=null){sel=null;drawSel();history.back()}
   refresh(false);if(sheetState==='mini')setState('peek');
-  if(tk)toast(tk===1?'응원권도 쓸 수 있는 가게만 보여요 ('+S.filter(s=>s.t===2).length+'곳)':'응원권은 안 되고 공통권만 되는 가게만 보여요 ('+S.filter(s=>s.t===1).length+'곳)',3200);
+  if(tk)toast(tk===1?'응원권도 쓸 수 있는<br>가게만 보여요 ('+S.filter(s=>s.t===2).length+'곳)':'응원권은 안 되고 공통권만 되는<br>가게만 보여요 ('+S.filter(s=>s.t===1).length+'곳)',3200);
 });
 let qt;
 $('q').addEventListener('input',()=>{
