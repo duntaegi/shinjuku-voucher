@@ -55,6 +55,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 /* 아래 시트 */
 #sheet{position:fixed;left:0;right:0;bottom:0;height:84vh;height:84dvh;z-index:5;background:var(--bg);border-radius:18px 18px 0 0;box-shadow:0 -2px 16px rgba(0,0,0,.2);display:flex;flex-direction:column;transform:translateY(var(--ty,60%));transition:transform .3s cubic-bezier(.32,.72,0,1);will-change:transform}
 #sheet.drag{transition:none}
+#sheet.mini .pane{visibility:hidden}
 .grab{flex:none;touch-action:none;cursor:grab}
 .handle{width:38px;height:5px;border-radius:3px;background:#cfd0d6;margin:8px auto 4px}
 .head{padding:2px 16px 10px}
@@ -161,7 +162,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="data.js"></script>
 <script>
-const APP_VER='v4';
+const APP_VER='v5';
 const GROUPS=[
   {n:'식당',c:'#F2692B',i:'ti-tools-kitchen-2'},
   {n:'카페·빵',c:'#9A6B4F',i:'ti-coffee'},
@@ -331,10 +332,10 @@ window.addEventListener('popstate',()=>{if(sel!=null)closeDetail()});
 
 /* ---------- 시트 드래그 ---------- */
 const sheet=$('sheet');
-const MINH=88;
+const minH=()=>$('grab').offsetHeight+6+sabPx();
 const sabPx=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab'))||0;
 const peekH=()=>sel!=null?Math.min(sheet.offsetHeight,$('grab').offsetHeight+$('detail').offsetHeight+18+sabPx()):Math.min(sheet.offsetHeight-60,Math.max(260,innerHeight*.36));
-function stateH(st){return desktop()?0:st==='full'?sheet.offsetHeight:st==='peek'?peekH():MINH}
+function stateH(st){return desktop()?0:st==='full'?sheet.offsetHeight:st==='peek'?peekH():minH()}
 function visH(){return desktop()?0:(sheet.offsetHeight-curTy)}
 let curTy=0;
 function setState(st,fast){
@@ -344,6 +345,7 @@ function setState(st,fast){
   curTy=H-stateH(st);
   sheet.style.setProperty('--ty',curTy+'px');
   sheet.classList.toggle('full',st==='full');
+  sheet.classList.toggle('mini',st==='mini');
   document.documentElement.style.setProperty('--sh',stateH(st)+'px');
   $('loc').style.display=st==='full'?'none':'';
 }
@@ -356,7 +358,7 @@ function setState(st,fast){
   });
   g.addEventListener('pointermove',e=>{
     if(!on)return;const dy=e.clientY-y0;if(Math.abs(dy)>4)moved=true;
-    const H=sheet.offsetHeight;curTy=Math.min(H-MINH,Math.max(0,ty0+dy));
+    const H=sheet.offsetHeight;curTy=Math.min(H-minH(),Math.max(0,ty0+dy));
     sheet.style.setProperty('--ty',curTy+'px');
   });
   const end=e=>{
